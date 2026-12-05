@@ -1,0 +1,59 @@
+name: cloudsentinel
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?database name required}
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?admin password required}
+      APP_DB_PASSWORD: ${POSTGRES_PASSWORD:?application password required}
+      TZ: UTC
+    command: ["postgres", "-c", "timezone=UTC"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init-db.sh:/docker-entrypoint-initdb.d/10-cloudsentinel.sh:ro
+    networks: [private]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U postgres -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  backend:
+    build:
+      context: ../backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      INGEST_API_KEY: ${INGEST_API_KEY:?ingestion key required}
+      DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-http://127.0.0.1:8000}
+      DASHBOARD_SECURE_COOKIE: ${DASHBOARD_SECURE_COOKIE:-false}
+      LOGIN_ATTEMPTS: ${LOGIN_ATTEMPTS:-30}
+      LOGIN_WINDOW_SECONDS: ${LOGIN_WINDOW_SECONDS:-60}
+      DB_HOST: db
+      DB_NAME: ${POSTGRES_DB:?database name required}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?application password required}
+    command: ["sh", "-ec", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-proxy-headers"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ../dashboard:/srv/cloudsentinel/dashboard:ro
+    networks: [private, frontend]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4).close()"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+networks:
+  private:
+    internal: true
+  frontend: {}
+volumes:
+  pgdata: {}

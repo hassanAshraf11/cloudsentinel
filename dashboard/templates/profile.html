@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block body %}
+<section class="access-card"><h2>{{ access.username }}</h2><p>{{ access.role|capitalize }}. {% if access.force_change %}Change your temporary password to continue.{% endif %}</p>
+<form method="post" action="/dashboard/accounts" class="account-form" data-action="password"><label>Current password<input name="current" type="password" autocomplete="current-password" required></label>
+<label>New password<input name="password" type="password" minlength="12" maxlength="256" autocomplete="new-password" required></label>
+<button class="primary">Change password</button></form></section>
+{% endblock %}

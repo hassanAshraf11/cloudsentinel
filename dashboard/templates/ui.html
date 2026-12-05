@@ -1,0 +1,5 @@
+{% macro icon(name) -%}<svg class="icon" aria-hidden="true"><use href="/dashboard/static/icons.svg#{{ name }}"></use></svg>{%- endmacro %}
+{% macro badge(text) -%}<span class="badge-tag {{ text if text in ['low','medium','high','critical','info','open','acknowledged','resolved','enabled','disabled'] else '' }}">{{ (text or 'Unknown')|capitalize }}</span>{%- endmacro %}
+{% macro empty(text) -%}<div class="empty">{{ text }}</div>{%- endmacro %}
+{% macro pager(prev, next_url) -%}<nav class="pager" aria-label="Pagination">{% if prev %}<a href="{{ prev }}">‹ Previous</a>{% endif %}{% if next_url %}<a href="{{ next_url }}">Next ›</a>{% endif %}</nav>{%- endmacro %}
+{% macro field(name,label,options=none,type='text') -%}<label>{{ label }}{% if options %}<select name="{{ name }}"><option value="">All</option>{% for v in options %}<option value="{{ v }}" {% if request.query_params.get(name)==v %}selected{% endif %}>{{ v|replace('_',' ') }}</option>{% endfor %}</select>{% else %}<input type="{{ type }}" name="{{ name }}" value="{{ request.query_params.get(name,'') }}" maxlength="128">{% endif %}</label>{%- endmacro %}

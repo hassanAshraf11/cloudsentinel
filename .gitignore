@@ -1,0 +1,72 @@
+# Local environment files and credentials
+.env
+.env.*
+!.env.example
+.envrc
+secrets/
+credentials/
+*.pem
+*.key
+*.p12
+*.pfx
+.acme.sh/
+letsencrypt/
+
+# Python environments, build outputs and tooling
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Frontend dependencies and generated assets
+node_modules/
+.npm/
+.cache/
+coverage/
+*.tsbuildinfo
+
+# Runtime data, raw logs and database artifacts
+*.log
+logs/
+*.pid
+*.sock
+pgdata/
+postgres-data/
+backups/
+*.dump
+*.sql.gz
+*.sqlite
+*.sqlite3
+captures/
+
+# Machine-specific container overrides
+compose.override.yml
+compose.override.yaml
+docker-compose.override.yml
+docker-compose.override.yaml
+
+# Editors, OS metadata and temporary files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Project-isolated browser test runtime
+.browser-test/

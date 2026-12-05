@@ -1,0 +1,28 @@
+[Unit]
+Description=CloudSentinel Linux journal collector
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=cloudsentinel-agent
+Group=cloudsentinel-agent
+SupplementaryGroups=systemd-journal
+WorkingDirectory=/opt/cloudsentinel
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=/etc/cloudsentinel/agent.env
+StateDirectory=cloudsentinel-agent
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/python3 -m agent.linux_agent --source ${AGENT_SOURCE} --host ${AGENT_HOST} --endpoint ${AGENT_ENDPOINT} --state /var/lib/cloudsentinel-agent/state.sqlite --unit ${AGENT_SERVICE} --privileged ${AGENT_PRIVILEGED}
+Restart=on-failure
+RestartPreventExitStatus=2
+RestartSec=10s
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target
