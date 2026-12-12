@@ -40,6 +40,45 @@ class Services(RuleSettings):
     maintenance: list[Maintenance] = Field(default_factory=list, max_length=128)
 
 
+class Distributed(RuleSettings):
+    threshold: int = Field(default=5, ge=2, le=100)
+    sources: int = Field(default=3, ge=2, le=100)
+    window_seconds: int = Field(default=300, ge=1, le=3600)
+
+
+class Burst(RuleSettings):
+    threshold: int = Field(default=5, ge=2, le=100)
+    window_seconds: int = Field(default=600, ge=1, le=86400)
+
+
+class NewSource(RuleSettings):
+    accounts: list[Label] = Field(default_factory=lambda: ["demo-admin"], max_length=128)
+    window_seconds: int = Field(default=2592000, ge=3600, le=31536000)
+
+
+class OffHours(RuleSettings):
+    accounts: list[Label] = Field(default_factory=lambda: ["demo-admin"], max_length=128)
+    start_hour: int = Field(default=8, ge=0, le=23)
+    end_hour: int = Field(default=24, ge=1, le=24)
+
+    @model_validator(mode="after")
+    def ordered(self):
+        if self.end_hour <= self.start_hour:
+            raise ValueError("Approved hours window must allow at least one hour")
+        return self
+
+
+class Flapping(RuleSettings):
+    services: list[Label] = Field(default_factory=lambda: ["audit-collector", "edge-proxy"], max_length=128)
+    threshold: int = Field(default=3, ge=2, le=100)
+    window_seconds: int = Field(default=900, ge=1, le=86400)
+
+
+class Sweep(RuleSettings):
+    threshold: int = Field(default=5, ge=2, le=100)
+    window_seconds: int = Field(default=300, ge=1, le=3600)
+
+
 @dataclass(frozen=True)
 class Definition:
     name: str
@@ -57,6 +96,12 @@ RULES = {
     "CS-003": Definition("Privileged account authentication failure", "An authentication failure targeted a configured privileged account.", "medium", Accounts, (FAIL,)),
     "CS-004": Definition("Unexpected privilege assignment", "A sender explicitly reported an unexpected privilege change.", "high", RuleSettings, ("user_created", "privilege_granted")),
     "CS-005": Definition("Critical service disruption", "A configured critical service stopped outside approved maintenance.", "medium", Services, ("service_stopped",)),
+    "CS-006": Definition("Distributed authentication failures", "Failures against one account arrived from several distinct sources.", "high", Distributed, (FAIL,)),
+    "CS-007": Definition("New source for privileged account", "A privileged account succeeded from a source not seen in its baseline.", "high", NewSource, (SUCCESS,)),
+    "CS-008": Definition("Account creation burst", "Several accounts were created in a short interval.", "medium", Burst, ("user_created",)),
+    "CS-009": Definition("Off-hours privileged activity", "A privileged account succeeded outside approved hours.", "medium", OffHours, (SUCCESS,)),
+    "CS-010": Definition("Critical service flapping", "A critical service stopped repeatedly in a short interval.", "medium", Flapping, ("service_stopped",)),
+    "CS-011": Definition("Source account sweep", "One source failed authentication against several accounts.", "high", Sweep, (FAIL,)),
 }
 
 

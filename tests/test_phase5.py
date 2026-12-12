@@ -84,3 +84,19 @@ class Dashboard(unittest.TestCase):
             self.assertIn("frame-ancestors 'none'",headers["content-security-policy"])
         detail=visit("/dashboard/alerts/"+str(alerts[-1]["id"]),cookie=self.cookie)[2]
         self.assertIn(f'/dashboard/events/{ids[0]}"',detail)
+
+    def test_analytics_and_exports(self):
+        status,_,body=visit("/dashboard/data/analytics?hours=24",cookie=self.cookie)
+        self.assertEqual(status,200)
+        data=json.loads(body)
+        for key in ("event_series","alert_series","rule_series","types","usernames","sources","states"):
+            self.assertIn(key,data)
+        status,_,html=visit("/dashboard/analytics",cookie=self.cookie)
+        self.assertEqual(status,200)
+        self.assertIn("Detection analytics",html)
+        for path,column in (("/dashboard/events/export.csv","source_event_id"),
+                            ("/dashboard/alerts/export.csv","rule")):
+            status,headers,text=visit(path+"?source="+self.source,cookie=self.cookie)
+            self.assertEqual(status,200)
+            self.assertIn("text/csv",headers["content-type"])
+            self.assertIn(column,text.splitlines()[0])

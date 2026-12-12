@@ -1,0 +1,14 @@
+{% extends 'base.html' %}{% from 'ui.html' import icon, badge %}
+{% block description %}Search normalized events, pivot on indicators and jump into the full explorer.{% endblock %}
+{% block actions %}<a class="btn-tool" href="/dashboard/events/export.csv">{{ icon('arrow') }} Export results</a><button class="btn-tool" id="refresh">{{ icon('refresh') }} Refresh</button>{% endblock %}
+{% block body %}
+<section class="panel"><div class="panel-title"><h2>Query console</h2><span>Full-text search over message, host, account and IP</span></div><form method="get" action="/dashboard/events" class="filter-form">
+<label class="search-field">{{ icon('search') }}<input name="q" placeholder="Search events, users, IPs, messages…" maxlength="128" autofocus></label>
+<select name="event_type" aria-label="Event type"><option value="">All event types</option>{% for t in ['authentication_failure','authentication_success','user_created','privilege_granted','service_stopped','configuration_changed','application_error'] %}<option value="{{ t }}">{{ t|replace('_',' ') }}</option>{% endfor %}</select>
+<select name="severity" aria-label="Severity"><option value="">All severities</option>{% for s in ['info','low','medium','high','critical'] %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select><button class="primary">Run query</button></form>
+<div class="chip-row"><span class="chip">Quick pivots</span><a class="chip" href="/dashboard/events?event_type=authentication_failure&severity=high">Failed logins · high</a><a class="chip" href="/dashboard/events?event_type=privilege_granted">Privilege grants</a><a class="chip" href="/dashboard/events?event_type=service_stopped">Service stops</a><a class="chip" href="/dashboard/alerts?status=open">Open alerts</a></div></section>
+<section class="panel"><div class="panel-title"><h2>Latest normalized events</h2><a href="/dashboard/events">Open explorer {{ icon('arrow') }}</a></div><div class="table-responsive"><table><thead><tr><th>ID</th><th>Occurred · UTC</th><th>Type</th><th>Severity</th><th>Account / IP</th><th>Host</th><th>Message</th></tr></thead><tbody>
+{% for e in sample %}<tr><td><a href="/dashboard/events/{{ e.id }}">#{{ e.id }}</a></td><td>{{ e.occurred_at|utc }}</td><td>{{ e.event_type|replace('_',' ') }}</td><td>{{ badge(e.severity) }}</td><td>{{ e.username or '—' }}<small>{{ e.source_ip or '—' }}</small></td><td>{{ e.host or '—' }}</td><td class="message">{{ e.message }}</td></tr>
+{% else %}<tr><td colspan="7">No events collected yet.</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="panel"><div class="panel-title"><h2>Detection coverage</h2><span>{{ rules|length }} deterministic rules enabled in catalog</span></div><div class="chip-row">{% for code in rules %}<a class="chip" href="/dashboard/alerts?rule={{ code }}">{{ code }}</a>{% endfor %}</div></section>
+{% endblock %}

@@ -1,7 +1,7 @@
 name: cloudsentinel
 services:
   db:
-    image: postgres:16
+    image: postgres:16-alpine
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?database name required}
       POSTGRES_USER: postgres
@@ -38,7 +38,7 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD:?application password required}
     command: ["sh", "-ec", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-proxy-headers"]
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:8100:8000"
     volumes:
       - ../dashboard:/srv/cloudsentinel/dashboard:ro
     networks: [private, frontend]

@@ -24,7 +24,7 @@ with SessionLocal.begin() as db:
 """
     inside(create, [username,password,role])
     atexit.register(inside,CLEAN,username)
-    conn = http.client.HTTPConnection("127.0.0.1",8000,timeout=10)
+    conn = http.client.HTTPConnection("127.0.0.1", 8000,timeout=10)
     try:
         conn.request("POST","/dashboard/session",json.dumps(dict(username=username,password=password)),
                      {"Origin":ORIGIN,"X-CS-Action":"dashboard","Content-Type":"application/json"})

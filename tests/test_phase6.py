@@ -15,7 +15,7 @@ def visit(path, method="GET", body=None, cookie=None, headers=None):
         options["Cookie"] = cookie
     if body is not None:
         options["Content-Type"] = "application/json"
-    conn = http.client.HTTPConnection("127.0.0.1",8000,timeout=10)
+    conn = http.client.HTTPConnection("127.0.0.1", 8000,timeout=10)
     try:
         conn.request(method,path,json.dumps(body) if body is not None else None,options)
         result = conn.getresponse()
@@ -71,7 +71,7 @@ class Identity(unittest.TestCase):
         self.addCleanup(inside,CLEAN,name)
 
         def login(password):
-            conn = http.client.HTTPConnection("127.0.0.1",8000,timeout=10)
+            conn = http.client.HTTPConnection("127.0.0.1", 8000,timeout=10)
             try:
                 conn.request("POST","/dashboard/session",json.dumps(dict(username=name,password=password)),
                              {**ACTION,"Content-Type":"application/json"})

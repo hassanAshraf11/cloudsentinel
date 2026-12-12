@@ -15,6 +15,7 @@ from app.detection.registry import seed
 from app.errors import register_handlers
 from app.events import router as event_router
 from app.health import router
+from app.v2.api import router as v2_router
 
 
 @asynccontextmanager
@@ -28,7 +29,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 development = get_settings().app_env == "development"
 app = FastAPI(
     title="CloudSentinel",
-    version="0.6.0",
+    version="0.8.0",
     lifespan=lifespan,
     docs_url="/docs" if development else None,
     redoc_url=None,
@@ -38,6 +39,7 @@ register_handlers(app)
 app.include_router(router)
 app.include_router(event_router)
 app.include_router(alert_router)
+app.include_router(v2_router)
 app.add_middleware(DashboardHeaders)
 app.mount("/dashboard/static", StaticFiles(directory="dashboard/static"), name="dashboard-static")
 app.include_router(dashboard_router)

@@ -3,14 +3,18 @@
 <title>{{ title }} · CloudSentinel</title><link rel="icon" href="/dashboard/static/mark.svg"><link rel="stylesheet" href="/dashboard/static/vendor/bootstrap.min.css"><link rel="stylesheet" href="/dashboard/static/dashboard.css">
 <script defer src="/dashboard/static/shell.js"></script>{% block scripts %}{% endblock %}</head><body data-page="{{ page }}">
 <a class="skip" href="#main">Skip to content</a>
+<div id="toast" aria-live="polite"></div>
+<div id="palette" role="dialog" aria-modal="true" aria-label="Command palette"><div class="palette-box"><input id="palette-input" placeholder="Search pages and actions…" autocomplete="off" aria-label="Search commands"><nav class="palette-list" id="palette-list"></nav></div></div>
 {% if page!='login' %}<aside id="rail"><a class="brand" href="/dashboard"><img src="/dashboard/static/mark.svg" alt="">CloudSentinel</a>
-<div class="rail-caption">Workspace</div><nav aria-label="Workspace">
-{% for id,label,path in [('overview','Overview',''),('events','Events','/events'),('alerts','Alerts','/alerts'),('rules','Detection rules','/rules'),('status','System status','/status')] %}
-<a href="/dashboard{{ path }}" {% if page==id or (page=='investigation' and id=='alerts') or (page=='event' and id=='events') %}aria-current="page"{% endif %}>{{ icon(id) }}{{ label }}</a>{% endfor %}{% if access and access.admin %}<a href="/dashboard/users">Users</a><a href="/dashboard/audit">Audit log</a>{% endif %}<a href="/dashboard/profile">Profile</a></nav>
-<div class="rail-foot"><div class="role">{{ icon('user') }} <span>{{ access.username ~ ' · ' ~ access.role if access else '' }}</span></div><small>Local workspace</small>
-<button id="logout">{{ icon('exit') }} Sign out</button></div></aside>
-<div class="content"><header class="top"><div class="crumb"><button class="mobile-toggle icon-btn" id="menu" aria-expanded="false" aria-controls="rail" aria-label="Toggle navigation">{{ icon('menu') }}</button>Workspace <span>/</span><b>{{ title }}</b></div>
-<div class="top-right"><span class="time">{{ icon('clock') }} <time id="utc">UTC</time></span><button class="icon-btn" id="theme" aria-label="Switch color theme">{{ icon('sun') }}</button></div></header>{% endif %}
+<div class="rail-caption">Operations</div><nav aria-label="Workspace">
+{% for id,label,path in [('overview','Overview',''),('events','Events','/events'),('alerts','Alerts','/alerts'),('triage','Triage board','/triage'),('hunt','Threat hunt','/hunt'),('analytics','Analytics','/analytics')] %}
+<a href="/dashboard{{ path }}" {% if page==id or (page=='investigation' and id=='alerts') or (page=='event' and id=='events') %}aria-current="page"{% endif %}>{{ icon(id if id in ['overview','events','alerts','rules','status'] else 'search') }}{{ label }}</a>{% endfor %}
+</nav><div class="rail-caption">Configure</div><nav aria-label="Configuration">
+{% for id,label,path in [('rules','Detection rules','/rules'),('status','System status','/status')] %}<a href="/dashboard{{ path }}" {% if page==id %}aria-current="page"{% endif %}>{{ icon(id) }}{{ label }}</a>{% endfor %}
+{% if access and access.admin %}<a href="/dashboard/users">{{ icon('user') }}Users</a><a href="/dashboard/audit">{{ icon('filter') }}Audit log</a>{% endif %}
+</nav><div class="rail-foot"><div class="role"><span class="avatar">{{ (access.username[0]|upper) if access else 'C' }}</span><span>{{ access.username ~ ' · ' ~ access.role if access else '' }}</span></div><small>Local workspace · v{{ version }}</small><button id="logout">{{ icon('exit') }} Sign out</button></div></aside>
+<div class="content"><header class="top"><div class="crumb"><button class="mobile-toggle icon-btn square" id="menu" aria-expanded="false" aria-controls="rail" aria-label="Toggle navigation">{{ icon('menu') }}</button>Workspace <span>/</span><b>{{ title }}</b></div>
+<div class="top-right"><span class="live-pill">Live</span><button class="icon-btn square" id="palette-open" aria-label="Open command palette" title="Command palette (Ctrl+K)">{{ icon('search') }}</button><span class="time">{{ icon('clock') }} <time id="utc">UTC</time></span><button class="icon-btn square" id="theme" aria-label="Switch color theme">{{ icon('sun') }}</button></div></header>{% endif %}
 <main id="main" tabindex="-1" class="{{ 'signin' if page=='login' else 'workspace' }}">
 {% if page not in ['login','authorize'] %}<div class="page-head"><div><h1>{{ title }}</h1><p>{% block description %}{% endblock %}</p></div><div class="actions">{% block actions %}<button class="btn-tool" id="refresh">{{ icon('refresh') }} Refresh</button>{% endblock %}</div></div>{% endif %}
-<div id="notice" role="status" aria-live="polite"></div>{% block body %}{% endblock %}</main>{% if page!='login' %}</div>{% endif %}</body></html>
+<div id="notice" role="status" aria-live="polite" hidden></div>{% block body %}{% endblock %}</main>{% if page!='login' %}</div>{% endif %}</body></html>

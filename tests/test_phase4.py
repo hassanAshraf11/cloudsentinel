@@ -18,7 +18,7 @@ from detection_dataset import FAIL, OK, START, cases, row
 from test_phase3 import BASE, COMPOSE, FIXTURE_DB, request
 
 ALERTS = "/api/v1/alerts"
-CODES = [f"CS-{n:03}" for n in range(1, 6)]
+CODES = [f"CS-{n:03}" for n in range(1, 12)]
 
 
 class Detection(unittest.TestCase):

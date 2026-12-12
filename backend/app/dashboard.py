@@ -1,17 +1,20 @@
 from datetime import UTC, datetime
+import csv
+import io
 import re
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from app import alert_api
-from app.dashboard_metrics import overview
+from app.dashboard_metrics import analytics as analytics_metrics, overview
 from app import dashboard_sessions as auth
+from app.detection.registry import RULES
 from app.event_schemas import EventQuery
 from app.events import Database, get_event, list_events, read_json
 from app.models import Alert, DetectionRule
@@ -21,7 +24,9 @@ templates = Jinja2Templates(directory="dashboard/templates")
 Viewer = Annotated[auth.Access, Depends(auth.require_view)]
 titles = {"overview":"Security overview", "events":"Event explorer", "event":"Event details",
           "alerts":"Alert queue", "investigation":"Alert investigation", "rules":"Detection rules",
-          "status":"System status", "login":"Workspace access", "profile":"Your profile", "users":"Users", "audit":"Audit log"}
+          "status":"System status", "analytics":"Detection analytics", "login":"Workspace access",
+          "profile":"Your profile", "users":"Users", "audit":"Audit log",
+          "triage":"Alert triage", "hunt":"Threat hunt"}
 
 
 def timestamp(value):
@@ -36,7 +41,7 @@ templates.env.filters["utc"] = timestamp
 def page(request, name, **data):
     return templates.TemplateResponse(request=request, name=name+".html", context=dict(
         page=name, title=titles[name], access=auth.access(request), now=datetime.now(UTC),
-        version=request.app.version, **data))
+        version=request.app.version, rule_codes=list(RULES), **data))
 
 
 def page_access(request: Request):
@@ -81,6 +86,36 @@ def overview_data(viewer: Viewer, session: Database, hours: Literal["1","6","24"
     return overview(session, int(hours))
 
 
+@router.get("/data/analytics")
+def analytics_data(viewer: Viewer, session: Database, hours: Literal["1","6","24","168"]="24"):
+    return analytics_metrics(session, int(hours))
+
+
+@router.get("/analytics", dependencies=guard)
+def analytics_page(request: Request):
+    return page(request, "analytics")
+
+
+def csv_download(rows, filename, fields=None):
+    records = []
+    for row in rows:
+        if hasattr(row, "model_dump"):
+            records.append(row.model_dump())
+        elif isinstance(row, dict):
+            records.append(row)
+        else:
+            records.append({key: getattr(row, key, None) for key in (fields or [])})
+    fields = fields or (list(records[0].keys()) if records else [])
+    stream = io.StringIO()
+    writer = csv.DictWriter(stream, fieldnames=fields, extrasaction="ignore")
+    writer.writeheader()
+    for record in records:
+        writer.writerow({key: "" if record.get(key) is None else record.get(key) for key in fields})
+    return Response(stream.getvalue(), media_type="text/csv; charset=utf-8", headers={
+        "Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "no-store",
+    })
+
+
 def filters(request, schema):
     values = {k:v for k,v in request.query_params.items() if v}
     for key in ("start", "end"):
@@ -111,6 +146,27 @@ def events_page(request: Request, session: Database):
     return explorer(request, session, "events")
 
 
+@router.get("/events/export.csv", dependencies=guard)
+def events_export(request: Request, session: Database, viewer: Viewer):
+    try:
+        query = filters(request, EventQuery).model_copy(update={"limit": 100, "offset": 0})
+    except ValidationError:
+        raise HTTPException(422, "Invalid export filters.") from None
+    rows = []
+    for _ in range(20):
+        batch = list_events(query, session)
+        if not batch:
+            break
+        rows.extend(batch)
+        if len(batch) < 100:
+            break
+        query = query.model_copy(update={"offset": query.offset + 100})
+    return csv_download(rows, "cloudsentinel-events.csv", [
+        "id", "occurred_at", "received_at", "event_type", "severity", "username",
+        "source_ip", "host", "source", "source_event_id", "message",
+    ])
+
+
 @router.get("/events/{event_id}", dependencies=guard)
 def event_page(event_id: alert_api.AlertId, request: Request, session: Database):
     return page(request, "event", event=get_event(event_id, session))
@@ -119,6 +175,27 @@ def event_page(event_id: alert_api.AlertId, request: Request, session: Database)
 @router.get("/alerts", dependencies=guard)
 def alerts_page(request: Request, session: Database):
     return explorer(request, session, "alerts")
+
+
+@router.get("/alerts/export.csv", dependencies=guard)
+def alerts_export(request: Request, session: Database, viewer: Viewer):
+    try:
+        query = filters(request, alert_api.AlertFilters).model_copy(update={"limit": 100, "offset": 0})
+    except ValidationError:
+        raise HTTPException(422, "Invalid export filters.") from None
+    rows = []
+    for _ in range(20):
+        batch = alert_api.list_alerts(query, session)
+        if not batch:
+            break
+        rows.extend(batch)
+        if len(batch) < 100:
+            break
+        query = query.model_copy(update={"offset": query.offset + 100})
+    return csv_download(rows, "cloudsentinel-alerts.csv", [
+        "id", "rule", "title", "severity", "status", "source", "host", "username",
+        "source_ip", "first_match_at", "last_match_at", "created_at",
+    ])
 
 
 @router.get("/alerts/{alert_id}", dependencies=guard)
@@ -145,6 +222,21 @@ async def update_alert(alert_id: alert_api.AlertId, request: Request, viewer: Vi
     except ValidationError:
         raise HTTPException(422, "Invalid status update.") from None
     return await run_in_threadpool(alert_api.change_status, alert_id, update, session, request, viewer)
+
+
+@router.get("/triage", dependencies=guard)
+def triage_page(request: Request, session: Database):
+    lanes = {}
+    for status in ("open", "acknowledged", "resolved"):
+        query = alert_api.AlertFilters(status=status, limit=40)
+        lanes[status] = alert_api.list_alerts(query, session)
+    return page(request, "triage", lanes=lanes)
+
+
+@router.get("/hunt", dependencies=guard)
+def hunt_page(request: Request, session: Database):
+    sample = list_events(EventQuery(limit=10), session)
+    return page(request, "hunt", sample=sample, rules=list(RULES))
 
 
 @router.get("/rules", dependencies=guard)

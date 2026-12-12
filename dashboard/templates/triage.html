@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% from 'ui.html' import icon, badge %}
+{% block scripts %}<script defer src="/dashboard/static/triage.js"></script>{% endblock %}
+{% block description %}Move detections through open, acknowledged and resolved states from one analyst board.{% endblock %}
+{% block actions %}<a class="btn-tool" href="/dashboard/alerts">{{ icon('events') }} Full alert queue</a><button class="btn-tool" id="refresh">{{ icon('refresh') }} Refresh</button>{% endblock %}
+{% block body %}<div class="board">
+{% for status,lane in lanes.items() %}<section class="lane"><h2>{{ status|capitalize }} <span class="badge-tag">{{ lane|length }}</span></h2>
+{% for a in lane %}<article class="ticket"><div class="ticket-head"><a href="/dashboard/alerts/{{ a.id }}">#{{ a.id }} {{ a.title }}</a>{{ badge(a.severity) }}</div>
+<small>{{ a.rule }} · {{ a.host or '—' }} · {{ a.username or '—' }}</small><small>{{ a.created_at|utc }}</small>
+{% if access.manager and status!='resolved' %}<div class="ticket-actions"><button class="btn-tool triage-action" data-id="{{ a.id }}" data-status="{{ 'acknowledged' if status=='open' else 'resolved' }}">{{ 'Acknowledge' if status=='open' else 'Resolve' }}</button></div>{% endif %}</article>
+{% else %}<p class="empty">No {{ status }} detections.</p>{% endfor %}</section>{% endfor %}
+</div>{% endblock %}

@@ -1,5 +1,5 @@
 "use strict";
-let inFlight=false, timer, previous, activityChart, ringChart;
+let inFlight=false, timer, previous, activityChart, ringChart, sparkCharts={};
 const hues={critical:"#e688a1",high:"#f2a377",medium:"#e2c374",low:"#88bde3"};
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const fmt=d=>new Date(d).toLocaleTimeString("en-GB",{timeZone:"UTC",hour:"2-digit",minute:"2-digit"});
@@ -27,9 +27,19 @@ function charts(d) {
  ringChart=new Chart($("severity"),{type:"doughnut",data:{labels:d.alerts?keys:["No alerts"],datasets:[{data:d.alerts?keys.map(k=>d.severity[k]||0):[1],backgroundColor:d.alerts?Object.values(hues):[grid],borderWidth:0,spacing:d.alerts?2:0}]},options:{cutout:"80%",responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false},tooltip:{enabled:!!d.alerts}}}});
  const key=$("severity-key");key.replaceChildren();for(const k of keys){const row=el("div"),dot=el("i",undefined,"dot");dot.style.color=hues[k];row.append(dot,el("span",k[0].toUpperCase()+k.slice(1)),el("b",d.severity[k]||0));key.append(row);}
 }
+function sparks(d){
+ const sets={events:d.event_series,alerts:d.alert_series,
+  high:d.event_series.map(()=>d.severity.high||0),
+  active_rules:d.event_series.map(()=>d.active_rules||0)};
+ for(const [key,data] of Object.entries(sets)){const canvas=$("spark-"+key);if(!canvas)continue;
+  if(sparkCharts[key])sparkCharts[key].destroy();
+  sparkCharts[key]=new Chart(canvas,{type:"line",data:{labels:data.map((_,i)=>i),datasets:[{data,borderColor:"rgba(78,225,193,.85)",backgroundColor:"rgba(78,225,193,.12)",fill:true,borderWidth:1.5,pointRadius:0,tension:.35}]},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false},tooltip:{enabled:false}},scales:{x:{display:false},y:{display:false}}}});}
+}
 function render(d){
+ sparks(d);
  for(const node of document.querySelectorAll("[data-value]")){const k=node.dataset.value;node.textContent=(k==="high"?(d.severity.high||0):d[k]).toLocaleString();}
  charts(d);ranks("by-rule",d.rules,"No rule matches in this range.");ranks("by-host",d.hosts,"No monitored hosts in this range.");
+ ranks("by-user",d.usernames||{},"No account activity in this range.");ranks("by-source",d.sources||{},"No source addresses in this range.");
  const states=$("workflow");states.replaceChildren();for(const k of ["open","acknowledged","resolved"]){const a=el("a");a.href="/dashboard/alerts?status="+k;a.append(el("b",d.states[k]||0),document.createTextNode(k));states.append(a);}
  const body=$("recent");body.replaceChildren();for(const a of d.recent){const row=el("tr"),first=el("td"),link=el("a",a.title,"title-link");link.href="/dashboard/alerts/"+a.id;first.append(link,el("small",a.rule+" · #"+a.id));row.append(first);
  for(const [value,badge] of [[a.severity,true],[a.host||"—",false],[a.status,true],[a.created_at.slice(5,10)+" "+fmt(a.created_at),false]]){const cell=el("td");if(badge)cell.append(el("span",value,"badge-tag "+value));else cell.textContent=value;row.append(cell);}body.append(row);}

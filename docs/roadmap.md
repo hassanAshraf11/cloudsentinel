@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-Development proceeds locally with synthetic security events. Phase 7A is the current stopping point. Begin VM or cloud deployment only after explicit approval.
+Development began locally with synthetic security events. Phases 7B and 7C have now been completed in the lab VM (see `phase-7b-vm-deployment.md`). Phase 8 (public cloud) is planned, not started.
 
 | Phase | Deliverables | Completion check |
 | --- | --- | --- |
@@ -11,4 +11,8 @@ Development proceeds locally with synthetic security events. Phase 7A is the cur
 | 5 · Analyst dashboard | Add temporary local dashboard sessions, event filters, alert evidence, charts and status changes using HTML, Bootstrap, JavaScript and Chart.js. | An analyst can locate a synthetic alert, inspect its events and acknowledge it. Unauthenticated requests to protected data are rejected. |
 | 6 · Analyst authentication and local integration | Replace temporary dashboard access with analyst authentication and role-based access, exercise the entire Compose stack, record synthetic demo scenarios and document local operation. | Reproduce a known alert from a clean setup, verify restart persistence and demonstrate that only the intended loopback port is published. |
 | 7A · Linux collection and dependencies | Add restartable Linux collection, remediate Starlette advisories and document future VM setup. | Verify native-format fixtures, runtime regression tests and dependency audit. |
-| 7B · Cloud VM deployment | After approval, provision a VM, configure Nginx and HTTPS, restrict network access and document backup and recovery. | Verify TLS, private database access and recovery from a backup, then run the synthetic demonstration. |
+| 7B · VM deployment | Completed — entire stack in the VirtualBox VM, nginx TLS reverse proxy, POST-only ingestion route, private database, backup timer. | HTTPS reachable from host, database unpublished, backup created, full reboot persistence verified. |
+| 7C · Real VM validation | Completed for CS-001/002/003 using real SSH events from the VM journal; CS-004/005 remain synthetic-only. | Real alerts with evidence in the dashboard after host-generated logins. |
+| 8 · Public cloud | Planned, not started. | Requires explicit provider/cost approval, production CA certificate, firewall hardening and restore drill. |
+| 9 · Dashboard and detection upgrade | Completed — 11 rules, analytics page, CSV export, saved views, auto-refresh and modern SOC theme. | 24 phase tests + 7 agent tests + foundation script passed; browser walkthrough clean. |
+| 10 · Architecture rebuild | Completed — layered backend (`domain/repositories/services/api`), React + TypeScript SPA, nginx static hosting, same PostgreSQL schema. | Data preserved; all tests passed; SPA walkthrough clean. See `architecture-v2.md`. |
