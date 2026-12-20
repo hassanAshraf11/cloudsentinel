@@ -8,7 +8,7 @@ data:
   POSTGRES_DB: "cloudsentinel"
   DB_NAME: "cloudsentinel"
   DB_HOST: "cs-db"
-  DASHBOARD_ORIGIN: "https://127.0.0.1:8090"
+  DASHBOARD_ORIGIN: "https://127.0.0.1:8091"
   DASHBOARD_SECURE_COOKIE: "true"
   LOGIN_ATTEMPTS: "30"
   LOGIN_WINDOW_SECONDS: "60"

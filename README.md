@@ -282,7 +282,7 @@ Daily database backup (`deploy/backup.sh` writes `pg_dump | gzip` to `/var/backu
 
 ### 5.7 Kubernetes (minikube) alternative
 
-The same stack can run inside a local minikube cluster. Install minikube/kubectl in the VM, start the cluster, then run `bash k8s/deploy.sh`; the script creates secrets from `.env`, migrates data from the Compose database, builds both images and applies the manifests. The frontend NodePort `30080` is forwarded from host `8090`, so the console is at **https://127.0.0.1:8090/**.
+The same stack can run inside a local minikube cluster. Install minikube/kubectl in the VM, start the cluster, then run `bash k8s/deploy.sh`; the script creates secrets from `.env`, migrates data from the Compose database, builds both images and applies the manifests. The frontend NodePort `30080` is forwarded from host `8091`, so the console is at **https://127.0.0.1:8091/**.
 
 ```bash
 minikube start --driver=docker --cpus=2 --memory=3072

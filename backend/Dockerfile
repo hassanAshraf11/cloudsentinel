@@ -5,7 +5,8 @@ COPY requirements.txt .
 RUN python -m pip install --no-cache-dir --timeout 120 --retries 10 -r requirements.txt && python -m pip check
 COPY dashboard-requirements.txt .
 RUN python -m pip install --no-cache-dir --timeout 120 --retries 10 -r dashboard-requirements.txt && python -m pip check
-RUN groupadd --gid 10001 app && useradd --uid 10001 --gid app --no-create-home app
+RUN groupadd --gid 10001 app && useradd --uid 10001 --gid app --no-create-home app \
+    && mkdir -p /srv/cloudsentinel/dashboard/static /srv/cloudsentinel/dashboard/templates
 COPY app/ app/
 COPY alembic.ini .
 COPY migrations/ migrations/

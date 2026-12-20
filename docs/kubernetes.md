@@ -40,7 +40,19 @@ The script:
 5. Builds the backend and frontend images inside minikube's Docker daemon.
 6. Applies the backend and frontend manifests and waits for rollout.
 
-Access from the host: **https://127.0.0.1:8090/** through a VirtualBox NAT rule forwarding host `8090` to guest `30080` (the frontend NodePort).
+Access from the host: **https://127.0.0.1:8091/** through a VirtualBox NAT rule forwarding host `8091` to guest `30080` (the frontend NodePort).
+
+### Lab notes
+
+- The VM user cannot read `/etc/ssl/cloudsentinel/cloudsentinel.key` directly. Copy the certificate and key to `/tmp/cloudsentinel-tls/` first (or set `TLS_DIR`), then run `k8s/deploy.sh`.
+- With the Docker driver, minikube may leave the bridge CNI config disabled after a restart. If the node is `NotReady` with `NetworkPluginNotReady`, enable it inside the minikube container and restart kubelet:
+
+  ```bash
+  docker exec minikube sh -c 'cd /etc/cni/net.d && for f in *.mk_disabled; do mv "$f" "${f%.mk_disabled}"; done; rm -f cni.lock'
+  docker exec minikube systemctl restart kubelet
+  ```
+
+- The NodePort is on the minikube node, not the VM host. A `kubectl port-forward --address 0.0.0.0 -n cloudsentinel svc/cs-frontend 30080:8080` bridges it to the VM host; `cloudsentinel-k8s-forward.service` runs this persistently.
 
 ## Useful commands
 

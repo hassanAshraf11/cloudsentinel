@@ -14,9 +14,10 @@ kubectl -n "$NS" create secret generic cs-secrets \
   --from-literal=INGEST_API_KEY="$INGEST_API_KEY" \
   --dry-run=client -o yaml | kubectl apply -f -
 
+TLS_DIR="${TLS_DIR:-/tmp/cloudsentinel-tls}"
 kubectl -n "$NS" create secret generic cs-tls \
-  --from-file=tls.crt=/etc/ssl/cloudsentinel/cloudsentinel.crt \
-  --from-file=tls.key=/etc/ssl/cloudsentinel/cloudsentinel.key \
+  --from-file=tls.crt="$TLS_DIR/tls.crt" \
+  --from-file=tls.key="$TLS_DIR/tls.key" \
   --dry-run=client -o yaml | kubectl apply -f -
 
 kubectl -n "$NS" create configmap cs-db-init \
@@ -47,5 +48,5 @@ kubectl apply -f k8s/backend.yaml -f k8s/frontend.yaml
 kubectl -n "$NS" rollout status deployment/cs-backend --timeout=600s
 kubectl -n "$NS" rollout status deployment/cs-frontend --timeout=600s
 
-echo "Deployed. Access: https://127.0.0.1:8090/"
+echo "Deployed. Access: https://127.0.0.1:8091/"
 kubectl -n "$NS" get pods
