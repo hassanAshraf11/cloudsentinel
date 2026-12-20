@@ -88,6 +88,38 @@ class AlertRepository:
         return alert_item(row, count)
 
 
+def get_user(session, user_id):
+    return session.get(User, user_id)
+
+
+def insert_user(session, username, password_hash, role, force_change=True):
+    from sqlalchemy import text
+    session.execute(text("SELECT pg_advisory_xact_lock(64155726)"))
+    user = User(username=username, password_hash=password_hash, role=role,
+                active=True, force_change=force_change)
+    session.add(user)
+    session.flush()
+    return user_profile(session, user.id)
+
+
+def update_user(session, user_id, role=None, active=None, password_hash=None, force_change=None):
+    from sqlalchemy import text
+    session.execute(text("SELECT pg_advisory_xact_lock(64155726)"))
+    user = session.get(User, user_id)
+    if user is None:
+        return None
+    if role is not None:
+        user.role = role
+    if active is not None:
+        user.active = active
+    if password_hash is not None:
+        user.password_hash = password_hash
+    if force_change is not None:
+        user.force_change = force_change
+    session.flush()
+    return user_profile(session, user.id)
+
+
 def user_profile(session, user_id):
     user = session.get(User, user_id)
     if user is None:

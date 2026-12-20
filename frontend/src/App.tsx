@@ -214,7 +214,7 @@ function renderPage(page: string, ctx: { me: Me; go: (id: string) => void; notif
     case "analytics": return <Analytics />;
     case "rules": return <Rules ctx={ctx} />;
     case "status": return <Status />;
-    case "users": return <UsersPage />;
+    case "users": return <UsersPage ctx={ctx} />;
     case "audit": return <AuditPage />;
     case "profile": return <Profile ctx={ctx} />;
     default: return <Overview ctx={ctx} />;
@@ -481,12 +481,63 @@ function Status() {
   );
 }
 
-function UsersPage() {
+const ROLES = ["owner", "admin", "analyst", "viewer"];
+
+function UsersPage({ ctx }: any) {
   const [rows, setRows] = useState<any[]>([]);
-  useEffect(() => { api.users().then((r) => setRows(r as any[])).catch(() => {}); }, []);
-  return (<><div className="head"><div><h1>Users</h1><p>Workspace accounts and access.</p></div></div>
-    <section className="panel"><table><thead><tr><th>User</th><th>Role</th><th>Active</th><th>Created</th><th>Last login</th></tr></thead>
-      <tbody>{rows.map((u) => <tr key={u.id}><td>{u.username}</td><td><Badge value={u.role === "admin" ? "high" : "info"} />{u.role}</td><td>{u.active ? "Yes" : "No"}</td><td>{u.created_at?.slice(0, 10)}</td><td>{u.last_login?.slice(0, 16).replace("T", " ") || "—"}</td></tr>)}</tbody></table></section></>);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [role, setRole] = useState("analyst");
+  const [resetFor, setResetFor] = useState<number | null>(null);
+  const [resetPassword, setResetPassword] = useState("");
+  const [edits, setEdits] = useState<Record<number, { role: string; active: boolean }>>({});
+  const load = useCallback(async () => {
+    try { setRows(await api.users() as any[]); } catch (e: any) { ctx.notify(e.message, true); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  const run = async (fn: () => Promise<any>, message: string) => {
+    try { await fn(); ctx.notify(message); await load(); }
+    catch (e: any) { ctx.notify(e.message, true); }
+  };
+  return (
+    <>
+      <div className="head"><div><h1>Users</h1><p>Create accounts and assign platform roles.</p></div></div>
+      <section className="panel"><div className="pt"><h2>Create account</h2><span>12+ character temporary password</span></div>
+        <form className="filter-form" onSubmit={(e) => {
+          e.preventDefault();
+          run(() => api.createUser({ username, password, role }), `Account ${username} created.`).then(() => { setUsername(""); setPassword(""); });
+        }}>
+          <label>Username<input value={username} onChange={(e) => setUsername(e.target.value)} required maxLength={128} /></label>
+          <label>Temporary password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} minLength={12} required /></label>
+          <label>Role<select value={role} onChange={(e) => setRole(e.target.value)}>{ROLES.map((r) => <option key={r} value={r}>{r}</option>)}</select></label>
+          <button className="primary" type="submit">Create account</button>
+        </form>
+      </section>
+      <section className="panel"><div className="pt"><h2>Accounts</h2><span>{rows.length} total</span></div>
+        <div className="table-responsive"><table><thead><tr><th>User</th><th>Role</th><th>Active</th><th>Created</th><th>Last login</th><th>Actions</th></tr></thead>
+          <tbody>{rows.map((u) => {
+            const edit = edits[u.id] || { role: u.role, active: u.active };
+            return <tr key={u.id}>
+              <td><b>{u.username}</b></td>
+              <td><Badge value={u.role === "owner" ? "critical" : u.role === "admin" ? "high" : u.role === "analyst" ? "medium" : "info"} />{u.role}</td>
+              <td>{u.active ? "Yes" : "No"}</td>
+              <td>{u.created_at?.slice(0, 10)}</td>
+              <td>{u.last_login?.slice(0, 16).replace("T", " ") || "—"}</td>
+              <td><div className="row">
+                <select value={edit.role} onChange={(e) => setEdits({ ...edits, [u.id]: { ...edit, role: e.target.value } })}>{ROLES.map((r) => <option key={r}>{r}</option>)}</select>
+                <select value={String(edit.active)} onChange={(e) => setEdits({ ...edits, [u.id]: { ...edit, active: e.target.value === "true" } })}><option value="true">Active</option><option value="false">Inactive</option></select>
+                <button className="ghost" onClick={() => run(() => api.editUser(u.id, edit), `Saved ${u.username}.`)}>Save</button>
+                <button className="ghost" onClick={() => setResetFor(resetFor === u.id ? null : u.id)}>Reset password</button>
+              </div>
+              {resetFor === u.id && <div className="row" style={{ marginTop: 8 }}>
+                <input type="password" placeholder="New temporary password" value={resetPassword} onChange={(e) => setResetPassword(e.target.value)} minLength={12} />
+                <button className="primary" onClick={() => run(() => api.resetUser(u.id, resetPassword), `Password reset for ${u.username}.`).then(() => { setResetFor(null); setResetPassword(""); })}>Set password</button>
+              </div>}</td>
+            </tr>;
+          })}</tbody></table></div>
+      </section>
+    </>
+  );
 }
 
 function AuditPage() {
@@ -545,7 +596,7 @@ function Profile({ ctx }: any) {
           </form>
           <div className="stat-lite" style={{ gridTemplateColumns: "1fr", paddingTop: 0 }}>
             <div><dt>Session policy</dt><dd>30-minute idle timeout · 8-hour absolute lifetime</dd></div>
-            <div><dt>Role permissions</dt><dd>{p?.role === "admin" ? "Full control, user and rule management, audit access" : p?.role === "analyst" ? "Investigate alerts, acknowledge and resolve" : "Read-only access to events, alerts and rules"}</dd></div>
+            <div><dt>Role permissions</dt><dd>{p?.role === "owner" ? "Full control, owners/user management, rules and audit" : p?.role === "admin" ? "Application control, user management, rules and audit" : p?.role === "analyst" ? "Investigate alerts, acknowledge and resolve" : "Read-only access to events, alerts and rules"}</dd></div>
           </div>
         </section>
         <section className="panel"><div className="pt"><h2>Recent activity</h2><span>{activity.length} records</span></div>

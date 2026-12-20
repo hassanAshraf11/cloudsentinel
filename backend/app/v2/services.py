@@ -1,4 +1,5 @@
 from fastapi import HTTPException, Request, Response, status
+from sqlalchemy import text
 
 from app import alert_api
 from app import dashboard_sessions as auth
@@ -7,7 +8,7 @@ from app.dashboard_metrics import analytics as analytics_metrics, overview as ov
 from app.detection.registry import DetectionUnavailable, validated
 from app.models import DetectionRule
 from app.v2 import repositories as repo
-from app.v2.schemas import AlertFilter, AlertUpdate, EventFilter, LoginRequest, PasswordChange
+from app.v2.schemas import AlertFilter, AlertUpdate, EventFilter, LoginRequest, PasswordChange, UserCreate, UserEdit, UserReset
 
 
 class AuthService:
@@ -77,6 +78,46 @@ class RuleService:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Invalid rule configuration.") from None
         session.commit()
         return self.repo.get(session, code)
+
+
+class UserService:
+    def list(self, session, limit=50, offset=0):
+        return repo.list_users(session, limit, offset)
+
+    def create(self, session, actor, data: UserCreate):
+        if data.role == "owner" and actor.role != "owner":
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Only an owner can create another owner.")
+        profile = repo.insert_user(session, data.username, auth.HASHER.hash(data.password), data.role, True)
+        session.commit()
+        return profile
+
+    def edit(self, session, actor, user_id: int, data: UserEdit):
+        target = repo.get_user(session, user_id)
+        if target is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found.")
+        if data.role == "owner" and actor.role != "owner":
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Only an owner can promote to owner.")
+        if target.role == "owner" and target.active and data.role not in (None, "owner"):
+            count = session.scalar(text("SELECT count(*) FROM users WHERE active AND role='owner'"))
+            if count <= 1:
+                raise HTTPException(status.HTTP_409_CONFLICT, "Keep at least one active owner.")
+        if target.role in {"owner", "admin"} and target.active and data.role not in (None, "owner", "admin"):
+            count = session.scalar(text("SELECT count(*) FROM users WHERE active AND role IN ('owner','admin')"))
+            if count <= 1:
+                raise HTTPException(status.HTTP_409_CONFLICT, "Keep at least one active administrator.")
+        profile = repo.update_user(session, user_id, role=data.role, active=data.active)
+        session.commit()
+        return profile
+
+    def reset(self, session, actor, user_id: int, data: UserReset):
+        target = repo.get_user(session, user_id)
+        if target is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found.")
+        if target.role == "owner" and actor.role != "owner":
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Only an owner can reset an owner account.")
+        profile = repo.update_user(session, user_id, password_hash=auth.HASHER.hash(data.password), force_change=True)
+        session.commit()
+        return profile
 
 
 class ProfileService:

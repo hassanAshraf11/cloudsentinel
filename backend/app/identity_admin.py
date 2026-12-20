@@ -15,7 +15,7 @@ from app.database import SessionLocal
 from app.events import read_json
 
 router = APIRouter(prefix="/dashboard", include_in_schema=False)
-Role = Literal["admin", "analyst", "viewer"]
+Role = Literal["owner", "admin", "analyst", "viewer"]
 
 
 class Change(BaseModel):
@@ -86,8 +86,11 @@ def apply(request, change):
             audit_target = "rule:" + rule.code
             details = {"enabled":rule.enabled, "settings_changed":change.config is not None}
         elif change.action == "create":
-            target = create(db, change.username, change.password, change.role or "viewer", True)
-            details = {"role":change.role or "viewer"}
+            role = change.role or "viewer"
+            if role == "owner" and current_actor.role != "owner":
+                raise HTTPException(403, "Only an owner can create another owner.")
+            target = create(db, change.username, change.password, role, True)
+            details = {"role":role}
         else:
             target = actor.id if change.action == "password" else change.id
             user = db.execute(text("SELECT * FROM users WHERE id=:id FOR UPDATE"), {"id":target}).first()
@@ -96,8 +99,13 @@ def apply(request, change):
             if change.action == "edit":
                 role = change.role or user.role
                 active = user.active if change.active is None else change.active
-                if user.role == "admin" and user.active and (role != "admin" or not active):
-                    if db.scalar(text("SELECT count(*) FROM users WHERE active AND role='admin'")) <= 1:
+                if role == "owner" and user.role != "owner" and current_actor.role != "owner":
+                    raise HTTPException(403, "Only an owner can promote to owner.")
+                if user.role == "owner" and user.active and role != "owner":
+                    if db.scalar(text("SELECT count(*) FROM users WHERE active AND role='owner'")) <= 1:
+                        raise HTTPException(409, "Keep at least one active owner.")
+                if user.role in {"owner", "admin"} and user.active and role not in {"owner", "admin"}:
+                    if db.scalar(text("SELECT count(*) FROM users WHERE active AND role IN ('owner','admin')")) <= 1:
                         raise HTTPException(409, "Keep at least one active administrator.")
                 db.execute(text("UPDATE users SET role=:role,active=:active WHERE id=:id"),
                            dict(role=role, active=active, id=target))

@@ -7,8 +7,8 @@ from starlette.concurrency import run_in_threadpool
 from app import dashboard_sessions as auth
 from app.events import Database, read_json
 from app.v2 import repositories as repo
-from app.v2.schemas import AlertFilter, AlertUpdate, EventFilter, LoginRequest, PasswordChange
-from app.v2.services import AnalyticsService, AlertService, AuthService, EventService, ProfileService, RuleService
+from app.v2.schemas import AlertFilter, AlertUpdate, EventFilter, LoginRequest, PasswordChange, UserCreate, UserEdit, UserReset
+from app.v2.services import AnalyticsService, AlertService, AuthService, EventService, ProfileService, RuleService, UserService
 
 router = APIRouter(prefix="/api/v2", tags=["CloudSentinel v2"])
 Viewer = Annotated[auth.Access, Depends(auth.require_view)]
@@ -24,6 +24,7 @@ Hours = Literal["1", "6", "24", "168"]
 auth_service, event_service = AuthService(), EventService()
 alert_service, rule_service = AlertService(), RuleService()
 analytics_service, profile_service = AnalyticsService(), ProfileService()
+user_service = UserService()
 
 
 def parse(model, request: Request):
@@ -144,7 +145,22 @@ async def update_rule(code: str, request: Request, session: Database, admin: Adm
 
 @router.get("/users")
 def users(admin: Admin, session: Database, limit: int = 50, offset: int = 0):
-    return repo.list_users(session, min(limit, 100), offset)
+    return user_service.list(session, min(limit, 100), offset)
+
+
+@router.post("/users", dependencies=[Depends(auth.csrf)])
+def create_user(admin: Admin, session: Database, data: UserCreate):
+    return user_service.create(session, admin, data)
+
+
+@router.patch("/users/{user_id}", dependencies=[Depends(auth.csrf)])
+def edit_user(user_id: int, admin: Admin, session: Database, data: UserEdit):
+    return user_service.edit(session, admin, user_id, data)
+
+
+@router.post("/users/{user_id}/reset", dependencies=[Depends(auth.csrf)])
+def reset_user(user_id: int, admin: Admin, session: Database, data: UserReset):
+    return user_service.reset(session, admin, user_id, data)
 
 
 @router.get("/audit")

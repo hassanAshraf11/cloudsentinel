@@ -66,6 +66,16 @@ Legacy v1 endpoints remain available for compatibility and tests.
 - PostgreSQL stays on the private Docker network with no host port.
 - `cloudsentinel.service`, `cloudsentinel-agent.service` and the backup timer are unchanged.
 
+## RBAC and user management
+
+Roles form a hierarchy: **owner → admin → security analyst → viewer**. `Access.manager` covers owner/admin/analyst, `Access.admin` covers owner/admin, and `Access.owner` is owner-only. The v2 API exposes `POST /api/v2/users`, `PATCH /api/v2/users/{id}` and `POST /api/v2/users/{id}/reset`; owner creation/promotion is restricted and the last active owner/admin cannot be demoted. The Users page in the SPA provides create, edit and reset actions.
+
+A `0005_roles` Alembic migration widened the database role check constraint to include `owner` without changing any other schema.
+
+## Kubernetes option
+
+The same containers can be deployed to minikube using the manifests in `k8s/` and `k8s/deploy.sh`. PostgreSQL becomes a StatefulSet with a PVC, the backend and frontend become Deployments, and the frontend Service exposes NodePort 30080. See [`kubernetes.md`](kubernetes.md).
+
 ## Data preservation
 
 The rebuild did not alter the database schema. Before and after the cut-over the deployment reported the same stored events, alerts and users; the v2 API reads the existing tables directly.

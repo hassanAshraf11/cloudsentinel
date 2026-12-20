@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.event_schemas import EventType, Severity
 
 Status = Literal["open", "acknowledged", "resolved"]
+Role = Literal["owner", "admin", "analyst", "viewer"]
 
 
 class FilterBase(BaseModel):
@@ -40,6 +41,24 @@ class LoginRequest(BaseModel):
 class PasswordChange(BaseModel):
     model_config = ConfigDict(extra="forbid")
     current: str = Field(min_length=1, max_length=256)
+    password: str = Field(min_length=12, max_length=256)
+
+
+class UserCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    username: str = Field(min_length=1, max_length=128)
+    password: str = Field(min_length=12, max_length=256)
+    role: Role = "viewer"
+
+
+class UserEdit(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    role: Role | None = None
+    active: bool | None = None
+
+
+class UserReset(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     password: str = Field(min_length=12, max_length=256)
 
 

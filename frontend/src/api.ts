@@ -42,6 +42,12 @@ export const api = {
   rules: () => get<any[]>("/api/v2/rules"),
   updateRule: (code: string, body: unknown) => patch<any>(`/api/v2/rules/${code}`, body),
   users: () => get<any[]>("/api/v2/users"),
+  createUser: (body: { username: string; password: string; role: string }) =>
+    post<any>("/api/v2/users", body),
+  editUser: (id: number, body: { role?: string; active?: boolean }) =>
+    patch<any>(`/api/v2/users/${id}`, body),
+  resetUser: (id: number, password: string) =>
+    post<any>(`/api/v2/users/${id}/reset`, { password }),
   audit: () => get<any[]>("/api/v2/audit"),
   profile: () => get<any>("/api/v2/profile"),
   profileActivity: () => get<any[]>("/api/v2/profile/activity"),

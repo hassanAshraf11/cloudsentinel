@@ -280,6 +280,18 @@ sudo systemctl enable --now cloudsentinel.service
 
 Daily database backup (`deploy/backup.sh` writes `pg_dump | gzip` to `/var/backups/cloudsentinel`, 14-day retention) can be scheduled with a systemd timer. See [Operations](#10-operations-and-backups).
 
+### 5.7 Kubernetes (minikube) alternative
+
+The same stack can run inside a local minikube cluster. Install minikube/kubectl in the VM, start the cluster, then run `bash k8s/deploy.sh`; the script creates secrets from `.env`, migrates data from the Compose database, builds both images and applies the manifests. The frontend NodePort `30080` is forwarded from host `8090`, so the console is at **https://127.0.0.1:8090/**.
+
+```bash
+minikube start --driver=docker --cpus=2 --memory=3072
+bash k8s/deploy.sh
+kubectl -n cloudsentinel get pods
+```
+
+See [`docs/kubernetes.md`](docs/kubernetes.md) for details and operational commands.
+
 ## 6. Linux collection agent
 
 The agent reads the host journal and delivers normalized events to the ingestion API.
@@ -347,6 +359,17 @@ Interactive schema at `/docs` and `/openapi.json` (development mode).
 - Role-based access control (`admin` / `analyst` / `viewer`) with audit logging of privileged actions.
 - The agent runs as a dedicated non-root systemd service with no capabilities.
 - Do not expose the dashboard directly to the public internet; Phase 8 defines the production boundary (HTTPS, firewall, secrets, backups).
+
+### 9.1 Roles
+
+| Role | Capabilities |
+|---|---|
+| **Owner** | Full control; create and manage accounts including other owners, promote roles, manage rules, audit access |
+| **Admin** | Application control, user management (not owners), rule management, audit access |
+| **Security Analyst** | View and investigate events/alerts, acknowledge and resolve alerts, assign alerts |
+| **Viewer** | Read-only access to events, alerts and rules |
+
+Administrators and owners create users from **Users** in the console (`POST /api/v2/users`); passwords are temporary and force a change on first use. Only an owner can create or promote another owner, and the last active owner/admin cannot be demoted.
 
 ## 10. Operations and backups
 

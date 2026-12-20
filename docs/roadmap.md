@@ -16,3 +16,4 @@ Development began locally with synthetic security events. Phases 7B and 7C have 
 | 8 · Public cloud | Planned, not started. | Requires explicit provider/cost approval, production CA certificate, firewall hardening and restore drill. |
 | 9 · Dashboard and detection upgrade | Completed — 11 rules, analytics page, CSV export, saved views, auto-refresh and modern SOC theme. | 24 phase tests + 7 agent tests + foundation script passed; browser walkthrough clean. |
 | 10 · Architecture rebuild | Completed — layered backend (`domain/repositories/services/api`), React + TypeScript SPA, nginx static hosting, same PostgreSQL schema. | Data preserved; all tests passed; SPA walkthrough clean. See `architecture-v2.md`. |
+| 11 · RBAC and Kubernetes | Owner/admin/analyst/viewer hierarchy, admin user management, minikube+kubectl deployment option. | Owner creates users, analyst is denied admin endpoints; K8s manifests and migration helper added. |

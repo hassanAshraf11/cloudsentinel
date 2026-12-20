@@ -32,11 +32,15 @@ class Access:
 
     @property
     def manager(self):
-        return not self.force_change and self.role in {"admin", "analyst"}
+        return not self.force_change and self.role in {"owner", "admin", "analyst"}
 
     @property
     def admin(self):
-        return not self.force_change and self.role == "admin"
+        return not self.force_change and self.role in {"owner", "admin"}
+
+    @property
+    def owner(self):
+        return not self.force_change and self.role == "owner"
 
 
 def digest(token):
@@ -88,12 +92,13 @@ def require_view(request: Request):
     return identity
 
 
-def require_role(request, admin=False):
+def require_role(request, admin=False, owner=False):
     identity = require_view(request)
-    if not (identity.admin if admin else identity.manager):
+    allowed = identity.owner if owner else (identity.admin if admin else identity.manager)
+    if not allowed:
         with SessionLocal.begin() as db:
-            audit(db, "access_denied", identity.id, "administration" if admin else "alert_management",
-                  "denied", request)
+            target = "ownership" if owner else ("administration" if admin else "alert_management")
+            audit(db, "access_denied", identity.id, target, "denied", request)
         raise HTTPException(403, "Permission denied.")
     return identity
 
