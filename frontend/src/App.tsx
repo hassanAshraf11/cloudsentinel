@@ -115,7 +115,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <aside className={`rail ${navOpen ? "open" : ""}`}>
+      <aside id="rail" className={`rail ${navOpen ? "open" : ""}`}>
         <div className="brand"><span className="logo">CS</span>CloudSentinel</div>
         <div className="cap">Operations</div>
         <nav className="nav">
@@ -145,12 +145,12 @@ export default function App() {
 
       <div className="main">
         <header className="top">
-          <button className="ghost menu" onClick={() => setNavOpen((o) => !o)}><Menu size={16} /></button>
+          <button id="menu" className="ghost menu" aria-label="Toggle navigation" aria-expanded={navOpen} onClick={() => setNavOpen((o) => !o)}><Menu size={16} /></button>
           <span className="crumb">Workspace / {title(page)}</span>
           <span className="top-spacer" />
           <span className="pill"><i />Live</span>
-          <button className="ghost" onClick={() => setPaletteOpen(true)}><Search size={15} /> Search <small>Ctrl K</small></button>
-          <button className="ghost" onClick={() => go("profile")} title="Your profile">
+          <button className="ghost search-chip" onClick={() => setPaletteOpen(true)} aria-label="Open command palette"><Search size={15} /> Search <small>Ctrl K</small></button>
+          <button className="ghost profile-chip" onClick={() => go("profile")} title="Your profile">
             <span className="avatar" style={{ width: 26, height: 26, borderRadius: 9, fontSize: 12 }}>{me.username[0].toUpperCase()}</span>{me.username}
           </button>
           <span className="clock">{now.toISOString().slice(11, 19)} UTC</span>
@@ -262,8 +262,8 @@ function Overview({ ctx }: any) {
         </section>
       </div>
       <section className="panel"><div className="pt"><h2>Recent detections</h2><a onClick={() => ctx.go("triage")} style={{ cursor: "pointer" }}>Open triage →</a></div>
-        <table><thead><tr><th>Alert</th><th>Severity</th><th>Host</th><th>Status</th><th>Created</th></tr></thead>
-          <tbody>{(d?.recent || []).map((a: any) => <tr key={a.id} className="click" onClick={() => ctx.go("alerts")}><td><b>{a.title}</b><small>{a.rule} · #{a.id}</small></td><td><Badge value={a.severity} /></td><td>{a.host || "—"}</td><td><Badge value={a.status} /></td><td>{a.created_at?.slice(5, 16).replace("T", " ")}</td></tr>)}</tbody></table>
+        <div className="table-responsive"><table><thead><tr><th>Alert</th><th>Severity</th><th>Host</th><th>Status</th><th>Created</th></tr></thead>
+          <tbody>{(d?.recent || []).map((a: any) => <tr key={a.id} className="click" onClick={() => ctx.go("alerts")}><td><b>{a.title}</b><small>{a.rule} · #{a.id}</small></td><td><Badge value={a.severity} /></td><td>{a.host || "—"}</td><td><Badge value={a.status} /></td><td>{a.created_at?.slice(5, 16).replace("T", " ")}</td></tr>)}</tbody></table></div>
         {d && !d.recent.length && <p className="empty">No alerts in range.</p>}</section>
       <div className="grid-half">
         <section className="panel"><div className="pt"><h2>Alerts by rule</h2></div><Ranks data={d?.rules || {}} empty="No rule matches." /></section>
@@ -309,10 +309,10 @@ function Events({ ctx }: any) {
         <select value={params.severity || ""} onChange={(e) => set({ severity: e.target.value })}><option value="">All severities</option>{["info", "low", "medium", "high", "critical"].map((s) => <option key={s}>{s}</option>)}</select>
         <button className="primary" onClick={() => set({ q })}>Apply</button></div></section>
       <section className="panel"><div className="pt"><h2>Events</h2><span>{data.total.toLocaleString()} matching</span></div>
-        <table><thead><tr><th>ID</th><th>Occurred</th><th>Type</th><th>Severity</th><th>Account / IP</th><th>Host</th><th>Message</th></tr></thead>
+        <div className="table-responsive"><table><thead><tr><th>ID</th><th>Occurred</th><th>Type</th><th>Severity</th><th>Account / IP</th><th>Host</th><th>Message</th></tr></thead>
           <tbody>{data.items.map((e: any) => <tr key={e.id} className="click" onClick={() => setDetail(e)}>
             <td>#{e.id}</td><td>{e.occurred_at.slice(5, 16).replace("T", " ")}</td><td>{e.event_type.replace(/_/g, " ")}</td><td><Badge value={e.severity} /></td>
-            <td>{e.username || "—"}<small>{e.source_ip || "—"}</small></td><td>{e.host || "—"}</td><td>{e.message}</td></tr>)}</tbody></table>
+            <td>{e.username || "—"}<small>{e.source_ip || "—"}</small></td><td>{e.host || "—"}</td><td>{e.message}</td></tr>)}</tbody></table></div>
         <Pager data={data} params={params} setParams={setParams} />
       </section>
       {detail && <Drawer onClose={() => setDetail(null)} title={`Event #${detail.id}`}>
@@ -338,10 +338,10 @@ function Alerts({ ctx }: any) {
         <select value={params.severity || ""} onChange={(e) => set({ severity: e.target.value })}><option value="">All severities</option>{["low", "medium", "high", "critical"].map((s) => <option key={s}>{s}</option>)}</select>
         <select value={params.rule || ""} onChange={(e) => set({ rule: e.target.value })}><option value="">All rules</option>{Array.from({ length: 11 }, (_, i) => `CS-${String(i + 1).padStart(3, "0")}`).map((c) => <option key={c}>{c}</option>)}</select></div></section>
       <section className="panel"><div className="pt"><h2>Alerts</h2><span>{data.total.toLocaleString()} matching</span></div>
-        <table><thead><tr><th>Alert</th><th>Severity</th><th>Status</th><th>Host</th><th>Account / IP</th><th>Created</th></tr></thead>
+        <div className="table-responsive"><table><thead><tr><th>Alert</th><th>Severity</th><th>Status</th><th>Host</th><th>Account / IP</th><th>Created</th></tr></thead>
           <tbody>{data.items.map((a: any) => <tr key={a.id} className="click" onClick={() => setDetail(a)}>
             <td><b>{a.title}</b><small>{a.rule} · #{a.id}</small></td><td><Badge value={a.severity} /></td><td><Badge value={a.status} /></td>
-            <td>{a.host || "—"}</td><td>{a.username || "—"}<small>{a.source_ip || "—"}</small></td><td>{a.created_at.slice(5, 16).replace("T", " ")}</td></tr>)}</tbody></table>
+            <td>{a.host || "—"}</td><td>{a.username || "—"}<small>{a.source_ip || "—"}</small></td><td>{a.created_at.slice(5, 16).replace("T", " ")}</td></tr>)}</tbody></table></div>
         <Pager data={data} params={params} setParams={setParams} /></section>
       {detail && <AlertDrawer alert={detail} ctx={ctx} onClose={() => setDetail(null)} onChanged={() => { setDetail(null); load(); }} />}
     </>
@@ -415,8 +415,8 @@ function Hunt({ ctx }: any) {
             <button className="chip" key={label} onClick={() => { if (preset) { setType(preset.event_type || ""); setSev(preset.severity || ""); setQ(""); } else ctx.go("alerts"); }}>{label}</button>))}
         </div></section>
       <section className="panel"><div className="pt"><h2>Latest normalized events</h2><span>{data.total.toLocaleString()} matching</span></div>
-        <table><thead><tr><th>ID</th><th>Occurred</th><th>Type</th><th>Severity</th><th>Account / IP</th><th>Host</th><th>Message</th></tr></thead>
-          <tbody>{data.items.map((e: any) => <tr key={e.id}><td>#{e.id}</td><td>{e.occurred_at.slice(5, 16).replace("T", " ")}</td><td>{e.event_type.replace(/_/g, " ")}</td><td><Badge value={e.severity} /></td><td>{e.username || "—"}<small>{e.source_ip || "—"}</small></td><td>{e.host || "—"}</td><td>{e.message}</td></tr>)}</tbody></table></section>
+        <div className="table-responsive"><table><thead><tr><th>ID</th><th>Occurred</th><th>Type</th><th>Severity</th><th>Account / IP</th><th>Host</th><th>Message</th></tr></thead>
+          <tbody>{data.items.map((e: any) => <tr key={e.id}><td>#{e.id}</td><td>{e.occurred_at.slice(5, 16).replace("T", " ")}</td><td>{e.event_type.replace(/_/g, " ")}</td><td><Badge value={e.severity} /></td><td>{e.username || "—"}<small>{e.source_ip || "—"}</small></td><td>{e.host || "—"}</td><td>{e.message}</td></tr>)}</tbody></table></div></section>
     </>
   );
 }
@@ -544,8 +544,8 @@ function AuditPage() {
   const [rows, setRows] = useState<any[]>([]);
   useEffect(() => { api.audit().then((r) => setRows(r as any[])).catch(() => {}); }, []);
   return (<><div className="head"><div><h1>Audit log</h1><p>Operator and system actions.</p></div></div>
-    <section className="panel"><table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th><th>Outcome</th></tr></thead>
-      <tbody>{rows.map((a) => <tr key={a.id}><td>{a.occurred_at.slice(5, 16).replace("T", " ")}</td><td>{a.actor || "—"}</td><td>{a.action}</td><td>{a.target}</td><td><Badge value={a.outcome === "success" ? "resolved" : "high"} />{a.outcome}</td></tr>)}</tbody></table></section></>);
+    <section className="panel"><div className="table-responsive"><table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th><th>Outcome</th></tr></thead>
+      <tbody>{rows.map((a) => <tr key={a.id}><td>{a.occurred_at.slice(5, 16).replace("T", " ")}</td><td>{a.actor || "—"}</td><td>{a.action}</td><td>{a.target}</td><td><Badge value={a.outcome === "success" ? "resolved" : "high"} />{a.outcome}</td></tr>)}</tbody></table></div></section></>);
 }
 
 function Profile({ ctx }: any) {
@@ -600,8 +600,8 @@ function Profile({ ctx }: any) {
           </div>
         </section>
         <section className="panel"><div className="pt"><h2>Recent activity</h2><span>{activity.length} records</span></div>
-          <table><thead><tr><th>Time</th><th>Action</th><th>Target</th><th>Outcome</th></tr></thead>
-            <tbody>{activity.map((a, i) => <tr key={i}><td>{a.occurred_at.slice(5, 16).replace("T", " ")}</td><td>{a.action}</td><td>{a.target}</td><td><span className={`badge b-${a.outcome === "success" ? "resolved" : "high"}`}>{a.outcome}</span></td></tr>)}</tbody></table>
+          <div className="table-responsive"><table><thead><tr><th>Time</th><th>Action</th><th>Target</th><th>Outcome</th></tr></thead>
+            <tbody>{activity.map((a, i) => <tr key={i}><td>{a.occurred_at.slice(5, 16).replace("T", " ")}</td><td>{a.action}</td><td>{a.target}</td><td><span className={`badge b-${a.outcome === "success" ? "resolved" : "high"}`}>{a.outcome}</span></td></tr>)}</tbody></table></div>
           {!activity.length && <p className="empty">No recorded activity yet.</p>}
         </section>
       </div>
